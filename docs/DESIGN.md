@@ -53,13 +53,13 @@ better than grouping by technical type.
 
 ## 3. Data model
 
-| Table | Key columns |
-|---|---|
-| `countries` | `code` (PK), `name`, `currency`, `locale` |
-| `fx_rates` | `currency` (PK), `rate_to_usd`, `effective_date` |
-| `employees` | `id`, `code` (unique), `name`, `email` (unique), `job_title`, `department`, `country_code`, `hire_date`, `status`, `salary`, `currency` |
-| `salary_history` | `id`, `employee_id`, `old_salary`, `new_salary`, `currency`, `effective_date`, `reason`, `changed_by`, `created_at` |
-| `users` | `id`, `email`, `password_hash` |
+| Table            | Key columns                                                                                                                             |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `countries`      | `code` (PK), `name`, `currency`, `locale`                                                                                               |
+| `fx_rates`       | `currency` (PK), `rate_to_usd`, `effective_date`                                                                                        |
+| `employees`      | `id`, `code` (unique), `name`, `email` (unique), `job_title`, `department`, `country_code`, `hire_date`, `status`, `salary`, `currency` |
+| `salary_history` | `id`, `employee_id`, `old_salary`, `new_salary`, `currency`, `effective_date`, `reason`, `changed_by`, `created_at`                     |
+| `users`          | `id`, `email`, `password_hash`                                                                                                          |
 
 Indexes: `country_code`, `department`, `job_title`, `status`, plus a
 composite `(job_title, country_code)` for insights, and an index to
@@ -68,6 +68,7 @@ support name search. Final choices are measured in the performance commit.
 ## 4. Architecture decision records
 
 ### ADR-1: Stack
+
 **Decision:** Node, Express, plain JavaScript, `better-sqlite3`; React with
 Vite and MUI.
 **Why:** Mandated by the brief (JavaScript, SQLite). `better-sqlite3` is
@@ -76,6 +77,7 @@ synchronous, fast and has simple transactions.
 (extra weight, hides the SQL we want to reason about).
 
 ### ADR-2: Money as integers in whole currency units
+
 **Decision:** Store annual gross salary as an integer in whole units
 (rupees, dollars, pounds, euros).
 **Why:** Floats cause rounding errors. Annual salaries do not need
@@ -84,6 +86,7 @@ minor units, so whole units avoid extra conversion code.
 figures; revisit if payroll is added.
 
 ### ADR-3: Current salary on `employees`, history append-only
+
 **Decision:** Keep the current salary on `employees` and write every
 change to `salary_history` in the same transaction.
 **Why:** List views and insights read one table with no joins or "latest
@@ -92,6 +95,7 @@ row" subqueries. History stays a complete audit trail.
 consistent.
 
 ### ADR-4: Local currency per employee, USD for org totals
+
 **Decision:** Compare salaries within a country in local currency. Convert
 to USD with a static `fx_rates` table only for org-wide totals, and show
 the rate date in the UI.
@@ -101,6 +105,7 @@ deterministic.
 fetch is future work.
 
 ### ADR-5: Outlier rule
+
 **Decision:** Flag a salary more than 30% above or below the median of
 the same job title in the same country. Skip groups smaller than 5 and
 show "insufficient data".
@@ -110,6 +115,7 @@ median unreliable.
 **Constants:** `OUTLIER_THRESHOLD = 0.3`, `MIN_GROUP_SIZE = 5`.
 
 ### ADR-6: Medians in the service layer
+
 **Decision:** SQLite has no percentile function, so fetch grouped salaries
 and compute medians in JavaScript.
 **Why:** At 10,000 rows this takes milliseconds and the code is easy to
@@ -118,6 +124,7 @@ unit test.
 database with percentile support or a read model.
 
 ### ADR-7: Authentication
+
 **Decision:** One HR user, password hashed with bcrypt, JWT in an
 httpOnly cookie, middleware protecting every `/api` route except login.
 **Why:** Salary data is highly sensitive. Single persona means roles and
@@ -127,7 +134,9 @@ user management would be over-building. The user id also fills
 future work).
 
 ### ADR-8: Frontend performance
+
 **Decision:**
+
 - Route-level code splitting with `React.lazy`
 - MUI `Table` with server-side pagination instead of DataGrid
 - No chart library; small SVG/CSS bar components
@@ -140,6 +149,7 @@ simple tables and bars.
 **Trade-off:** A little more custom UI code to maintain.
 
 ### ADR-9: Backend performance
+
 **Decision:** WAL mode, prepared statements, indexes on filter and sort
 columns, list queries select only needed columns, gzip compression,
 long-lived cache headers on hashed assets, in-memory insights cache
@@ -148,6 +158,7 @@ inserts.
 **Why:** Meets the success criteria with minimal moving parts.
 
 ### ADR-10: Deployment
+
 **Decision:** One Docker service on Render. Express serves the built
 frontend. The database is seeded on first boot.
 **Why:** Simplest deploy for a demo.

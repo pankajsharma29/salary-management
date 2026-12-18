@@ -43,16 +43,16 @@ them or say how currencies should be handled. We assume:
 
 ## Deliberately left out
 
-| Item | Reason | How we would add it later |
-|---|---|---|
+| Item                          | Reason                                                     | How we would add it later                  |
+| ----------------------------- | ---------------------------------------------------------- | ------------------------------------------ |
 | Payroll runs, tax, deductions | A different product that needs country-specific compliance | Separate payroll service reading this data |
-| Bonuses, equity, benefits | Adds modelling without testing core skills | `compensation_components` table |
-| Live FX rates | External dependency, non-deterministic tests | Scheduled rate fetch into `fx_rates` |
-| Roles, RBAC, SSO | One persona; a single login is enough | Roles table and permission middleware |
-| Approval workflows | One user, nobody to approve | State machine on salary changes |
-| CSV import | Export covers reporting; import needs conflict handling | Staged import with a validation report |
-| Multi-tenancy | One organisation | Tenant id on every table |
-| More than 4 countries | Four currencies prove the design | Add a row to the country config |
+| Bonuses, equity, benefits     | Adds modelling without testing core skills                 | `compensation_components` table            |
+| Live FX rates                 | External dependency, non-deterministic tests               | Scheduled rate fetch into `fx_rates`       |
+| Roles, RBAC, SSO              | One persona; a single login is enough                      | Roles table and permission middleware      |
+| Approval workflows            | One user, nobody to approve                                | State machine on salary changes            |
+| CSV import                    | Export covers reporting; import needs conflict handling    | Staged import with a validation report     |
+| Multi-tenancy                 | One organisation                                           | Tenant id on every table                   |
+| More than 4 countries         | Four currencies prove the design                           | Add a row to the country config            |
 
 ## Success criteria
 
