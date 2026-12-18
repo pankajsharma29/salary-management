@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config/env.js';
+
+describe('loadConfig', () => {
+  it('applies defaults when nothing is set', () => {
+    const config = loadConfig({});
+
+    expect(config.PORT).toBe(3000);
+    expect(config.NODE_ENV).toBe('development');
+    expect(config.LOG_LEVEL).toBe('info');
+  });
+
+  it('converts PORT to a number', () => {
+    expect(loadConfig({ PORT: '8080' }).PORT).toBe(8080);
+  });
+
+  it('throws a readable error for an invalid value', () => {
+    expect(() => loadConfig({ PORT: 'abc' })).toThrow(
+      /Invalid environment configuration: PORT/,
+    );
+  });
+});
