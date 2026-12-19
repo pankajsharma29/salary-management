@@ -1,5 +1,6 @@
 import { COUNTRIES, FX_SNAPSHOT } from '../../config/countries.js';
 import { addDays, addYears, wholeYearsBetween } from '../../utils/dates.js';
+import { formatEmployeeCode } from '../../utils/employeeCode.js';
 import { createRandom } from '../../utils/random.js';
 import { COUNTRY_PROFILES } from './data/countryProfiles.js';
 import { JOB_TITLES } from './data/jobTitles.js';
@@ -124,7 +125,7 @@ function buildEmployee({ id, random, referenceDate }) {
 
   const employee = {
     id,
-    code: `EMP-${String(id).padStart(5, '0')}`,
+    code: formatEmployeeCode(id),
     name: `${firstName} ${lastName}`,
     // The id keeps emails unique when two people share a name.
     email: `${firstName}.${lastName}.${id}@acme.example`.toLowerCase(),

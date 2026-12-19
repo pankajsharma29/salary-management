@@ -41,3 +41,17 @@ export function wholeYearsBetween(startIso, endIso) {
   }
   return years;
 }
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * True only for real calendar dates in YYYY-MM-DD form.
+ * "2026-02-30" has the right shape but is not a date, so it is rejected.
+ */
+export function isValidIsoDate(value) {
+  if (!ISO_DATE_PATTERN.test(value)) {
+    return false;
+  }
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && toIsoDate(date) === value;
+}

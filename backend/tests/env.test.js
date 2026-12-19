@@ -11,6 +11,11 @@ describe('loadConfig', () => {
     expect(config.DATABASE_PATH).toBe('./data/salary.db');
   });
 
+  it('turns SEED_ON_BOOT into a boolean, off by default', () => {
+    expect(loadConfig({}).SEED_ON_BOOT).toBe(false);
+    expect(loadConfig({ SEED_ON_BOOT: 'true' }).SEED_ON_BOOT).toBe(true);
+  });
+
   it('converts PORT to a number', () => {
     expect(loadConfig({ PORT: '8080' }).PORT).toBe(8080);
   });

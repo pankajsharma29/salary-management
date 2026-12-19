@@ -6,6 +6,11 @@ const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_PATH: z.string().min(1).default('./data/salary.db'),
+  // When true, an empty database is filled with demo data at startup.
+  SEED_ON_BOOT: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -20,6 +25,7 @@ const envSchema = z.object({
  *   NODE_ENV: string,
  *   PORT: number,
  *   DATABASE_PATH: string,
+ *   SEED_ON_BOOT: boolean,
  *   LOG_LEVEL: string,
  * }}
  */

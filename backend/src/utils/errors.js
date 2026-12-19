@@ -31,3 +31,9 @@ export class ValidationError extends AppError {
     this.details = details;
   }
 }
+
+export class ConflictError extends AppError {
+  constructor(message = 'Resource already exists') {
+    super(message, 409, 'CONFLICT');
+  }
+}

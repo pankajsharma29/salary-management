@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, addYears, wholeYearsBetween } from '../../src/utils/dates.js';
+import {
+  addDays,
+  addYears,
+  isValidIsoDate,
+  wholeYearsBetween,
+} from '../../src/utils/dates.js';
 
 describe('addDays', () => {
   it('moves forward and backward across month boundaries', () => {
@@ -22,5 +27,21 @@ describe('wholeYearsBetween', () => {
 
   it('returns 0 within the first year', () => {
     expect(wholeYearsBetween('2026-03-01', '2026-11-30')).toBe(0);
+  });
+});
+
+describe('isValidIsoDate', () => {
+  it('accepts a real date', () => {
+    expect(isValidIsoDate('2024-02-29')).toBe(true);
+  });
+
+  it('rejects a date that does not exist', () => {
+    expect(isValidIsoDate('2026-02-30')).toBe(false);
+    expect(isValidIsoDate('2025-02-29')).toBe(false);
+  });
+
+  it('rejects the wrong format', () => {
+    expect(isValidIsoDate('15/06/2024')).toBe(false);
+    expect(isValidIsoDate('2024-6-5')).toBe(false);
   });
 });
