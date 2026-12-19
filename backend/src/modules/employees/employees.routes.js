@@ -13,12 +13,13 @@ import { createEmployeeService } from './employees.service.js';
 /**
  * Wires repository, service and controller together for one database.
  *
- * @param {{ db: import('better-sqlite3').Database }} deps
+ * @param {{ db: import('better-sqlite3').Database,
+ *           onDataChanged?: () => void }} deps
  * @returns {import('express').Router}
  */
-export function createEmployeesRouter({ db }) {
+export function createEmployeesRouter({ db, onDataChanged }) {
   const repository = createEmployeeRepository(db);
-  const service = createEmployeeService({ repository });
+  const service = createEmployeeService({ repository, onDataChanged });
   const controller = createEmployeeController(service);
 
   const router = Router();

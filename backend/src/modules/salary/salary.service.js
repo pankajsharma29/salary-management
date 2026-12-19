@@ -23,12 +23,15 @@ function fieldError(field, message) {
  *     typeof import('./salary.repository.js').createSalaryRepository>,
  *   employeeRepository: { findById: (id: number) => object | undefined },
  *   clock?: () => Date,
- * }} deps clock is injectable so tests never depend on today's date
+ *   onDataChanged?: () => void,
+ * }} deps clock is injectable so tests never depend on today's date;
+ *   onDataChanged runs after a successful change (cache refresh)
  */
 export function createSalaryService({
   salaryRepository,
   employeeRepository,
   clock = () => new Date(),
+  onDataChanged = () => {},
 }) {
   function requireEmployee(id) {
     const employee = employeeRepository.findById(id);
@@ -89,6 +92,8 @@ export function createSalaryService({
           'The salary was changed by someone else. Reload and try again.',
         );
       }
+
+      onDataChanged();
 
       return {
         employee: employeeRepository.findById(employeeId),

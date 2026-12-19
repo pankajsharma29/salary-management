@@ -110,3 +110,51 @@ Each row has `oldSalary` (null for the joining salary), `newSalary`,
 (one decimal place, null for the joining salary). History is append-only:
 there is no endpoint to edit or delete a row. A mistake is fixed with a new
 change whose reason is `correction`.
+
+## Insights
+
+All insights count **active employees only**. Results are cached in memory
+and cleared automatically whenever an employee or salary changes, so they
+are always current.
+
+| Method | Path                         | Purpose                                      |
+| ------ | ---------------------------- | -------------------------------------------- |
+| GET    | `/api/insights/summary`      | Headcount and payroll by country, department |
+| GET    | `/api/insights/salary-stats` | Min, median, max per job title and country   |
+| GET    | `/api/insights/outliers`     | Salaries far from their group's median       |
+
+### Summary
+
+Returns `totals`, `byCountry`, `byDepartment` and `byCountryDepartment`.
+Payroll is shown in the local currency (`payrollLocal`, per country only)
+and in USD (`payrollUsd`). USD uses the static FX snapshot, and the
+response includes `fx` with the base currency, rate date and the rates
+used, so the UI can show them. `sharePercent` is the share of total USD
+payroll. Amounts are summed unrounded and rounded once, so rounding errors
+do not add up.
+
+### Salary stats
+
+Query: `country` (`IN`, `US`, `GB`, `DE`), `department`. One row per job
+title and country, in that country's **local currency**: `headcount`,
+`min`, `median`, `max` and `hasEnoughData`. Currencies are never mixed.
+The median is the middle salary, so a few very high salaries do not
+distort it. Groups with fewer than 5 people are returned with
+`hasEnoughData: false`.
+
+### Outliers
+
+Query: `country`, `department`, `thresholdPercent` (whole number from 5 to
+100, default 30).
+
+An employee is an outlier when their salary is **more than
+`thresholdPercent` away from the median of the same job title in the same
+country**. A salary exactly on the threshold is not flagged. Each row has
+the employee, `salary`, `groupMedian`, `groupSize`, signed
+`deviationPercent` and `direction` (`above` or `below`), largest deviation
+first.
+
+Groups with fewer than 5 people are not judged. They are listed in
+`meta.insufficientData`, and `meta.groupsEvaluated` says how many groups
+were checked. The `country` and `department` filters choose which results
+are shown; medians are always calculated on the whole group.

@@ -6,6 +6,8 @@ import {
   createErrorHandler,
   notFoundHandler,
 } from './middleware/errorHandler.js';
+import { createInsightsCache } from './modules/insights/insights.cache.js';
+import { createInsightsRouter } from './modules/insights/insights.routes.js';
 import { createEmployeesRouter } from './modules/employees/employees.routes.js';
 import { createHealthRouter } from './modules/health/health.routes.js';
 import { createSalaryRouter } from './modules/salary/salary.routes.js';
@@ -29,8 +31,14 @@ export function createApp({ logger, db, clock }) {
   app.use(pinoHttp({ logger }));
 
   app.use('/api/health', createHealthRouter());
-  app.use('/api/employees', createEmployeesRouter({ db }));
-  app.use('/api/employees', createSalaryRouter({ db, clock }));
+
+  // Any change to employees or salaries clears the cached insights.
+  const insightsCache = createInsightsCache();
+  const onDataChanged = () => insightsCache.clear();
+
+  app.use('/api/employees', createEmployeesRouter({ db, onDataChanged }));
+  app.use('/api/employees', createSalaryRouter({ db, clock, onDataChanged }));
+  app.use('/api/insights', createInsightsRouter({ db, cache: insightsCache }));
 
   app.use('/api', notFoundHandler);
   app.use(createErrorHandler(logger));

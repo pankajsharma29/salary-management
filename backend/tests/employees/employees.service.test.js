@@ -144,3 +144,48 @@ describe('deactivate and reactivate', () => {
     expect(service.reactivate(1).status).toBe('active');
   });
 });
+
+describe('onDataChanged', () => {
+  function setupWithHook(initial = [existing]) {
+    const repository = createFakeRepository(initial);
+    let calls = 0;
+    const service = createEmployeeService({
+      repository,
+      onDataChanged: () => {
+        calls += 1;
+      },
+    });
+    return { service, calls: () => calls };
+  }
+
+  it('runs after create, update, deactivate and reactivate', () => {
+    const { service, calls } = setupWithHook();
+
+    service.create(newEmployee);
+    service.update(1, { name: 'Renamed' });
+    service.deactivate(1);
+    service.reactivate(1);
+
+    expect(calls()).toBe(4);
+  });
+
+  it('does not run when nothing changed', () => {
+    const { service, calls } = setupWithHook([
+      { ...existing, status: 'inactive' },
+    ]);
+
+    service.deactivate(1);
+
+    expect(calls()).toBe(0);
+  });
+
+  it('does not run when the change is refused', () => {
+    const { service, calls } = setupWithHook();
+
+    expect(() =>
+      service.create({ ...newEmployee, email: existing.email }),
+    ).toThrow();
+
+    expect(calls()).toBe(0);
+  });
+});

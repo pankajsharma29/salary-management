@@ -38,7 +38,11 @@ function createFakeSalaryRepository({ latestDate = '2025-12-01', row } = {}) {
   };
 }
 
-function setup({ employeeOverrides = {}, repositoryOptions } = {}) {
+function setup({
+  employeeOverrides = {},
+  repositoryOptions,
+  onDataChanged,
+} = {}) {
   const current = { ...employee, ...employeeOverrides };
   const salaryRepository = createFakeSalaryRepository(repositoryOptions);
   const employeeRepository = {
@@ -48,6 +52,7 @@ function setup({ employeeOverrides = {}, repositoryOptions } = {}) {
     salaryRepository,
     employeeRepository,
     clock: () => TODAY,
+    onDataChanged,
   });
   return { service, salaryRepository };
 }
@@ -174,5 +179,34 @@ describe('getHistory', () => {
     const { service } = setup();
 
     expect(() => service.getHistory(99)).toThrow(/not found/);
+  });
+});
+
+describe('onDataChanged', () => {
+  it('runs after a successful change', () => {
+    let calls = 0;
+    const { service } = setup({
+      onDataChanged: () => {
+        calls += 1;
+      },
+    });
+
+    service.changeSalary(1, validChange);
+
+    expect(calls).toBe(1);
+  });
+
+  it('does not run when the change is refused', () => {
+    let calls = 0;
+    const { service } = setup({
+      repositoryOptions: { row: null },
+      onDataChanged: () => {
+        calls += 1;
+      },
+    });
+
+    expect(() => service.changeSalary(1, validChange)).toThrow();
+
+    expect(calls).toBe(0);
   });
 });

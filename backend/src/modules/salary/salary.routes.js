@@ -11,14 +11,17 @@ import { createSalaryService } from './salary.service.js';
  * Salary routes live under /api/employees/:id because they belong to one
  * employee. Mount this router next to the employees router.
  *
- * @param {{ db: import('better-sqlite3').Database, clock?: () => Date }} deps
+ * @param {{ db: import('better-sqlite3').Database,
+ *           clock?: () => Date,
+ *           onDataChanged?: () => void }} deps
  * @returns {import('express').Router}
  */
-export function createSalaryRouter({ db, clock }) {
+export function createSalaryRouter({ db, clock, onDataChanged }) {
   const service = createSalaryService({
     salaryRepository: createSalaryRepository(db),
     employeeRepository: createEmployeeRepository(db),
     clock,
+    onDataChanged,
   });
   const controller = createSalaryController(service);
 

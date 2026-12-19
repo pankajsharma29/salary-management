@@ -18,9 +18,15 @@ const EMAIL_TAKEN_MESSAGE = 'An employee with this email already exists';
  * fake repository.
  *
  * @param {{ repository: ReturnType<
- *   typeof import('./employees.repository.js').createEmployeeRepository> }} deps
+ *   typeof import('./employees.repository.js').createEmployeeRepository>,
+ *   onDataChanged?: () => void }} deps
+ *   onDataChanged runs after every successful change, so that cached
+ *   reports (insights) can be refreshed without this module knowing them.
  */
-export function createEmployeeService({ repository }) {
+export function createEmployeeService({
+  repository,
+  onDataChanged = () => {},
+}) {
   function requireEmployee(id) {
     const employee = repository.findById(id);
 
@@ -37,7 +43,9 @@ export function createEmployeeService({ repository }) {
     if (employee.status === status) {
       return employee;
     }
-    return repository.setStatus(id, status);
+    const updated = repository.setStatus(id, status);
+    onDataChanged();
+    return updated;
   }
 
   return {
@@ -78,7 +86,9 @@ export function createEmployeeService({ repository }) {
         throw new ConflictError(EMAIL_TAKEN_MESSAGE);
       }
 
-      return repository.create({ ...input, currency }, actor);
+      const created = repository.create({ ...input, currency }, actor);
+      onDataChanged();
+      return created;
     },
 
     update(id, changes) {
@@ -87,7 +97,9 @@ export function createEmployeeService({ repository }) {
       if (changes.email && repository.emailExists(changes.email, id)) {
         throw new ConflictError(EMAIL_TAKEN_MESSAGE);
       }
-      return repository.update(id, changes);
+      const updated = repository.update(id, changes);
+      onDataChanged();
+      return updated;
     },
 
     deactivate(id) {
