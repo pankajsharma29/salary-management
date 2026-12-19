@@ -205,6 +205,12 @@ refused and the user must reload and retry, which is acceptable for a single
 HR user. An inactive employee must be reactivated before a salary change, one
 extra step for a rare case.
 
+### ADR-13: Insights rules.
+
+**Decision:** Insights count active employees only. Salaries are compared inside a group of the same job title and country, in local currency; only payroll totals are converted to USD, using the dated FX snapshot returned with the response. A salary is an outlier when it is more than the threshold (default 30%, adjustable from 5 to 100) away from its group's median, compared with whole-number arithmetic. Groups under 5 people are listed as insufficient data instead of being judged. Results are cached in memory and cleared by a callback after any employee or salary change.
+**Why:** Same-country, same-title groups avoid false flags from different pay scales. Integer comparison means a salary exactly on the threshold is never flagged by rounding. A callback keeps the employees and salary modules unaware of insights.
+**Trade-off:** The cache lives in one process, so it would not work across several servers without a shared store. Titles that span several departments report the most common one. Medians are computed in JavaScript, fine at this size but not at millions of rows.
+
 ## 5. Code standards
 
 - ESLint and Prettier enforced in CI; 80-character lines, one statement

@@ -170,6 +170,10 @@ repository method and the tests.
 - On the real 10,000-row database a history request took about 7 ms and a
   salary change about 11 ms, and repeating the same change was refused.
 
+## 7. Insights (commit 6)
+
+AI designed the pure calculation functions, the cache and the endpoints. One of its tests used a threshold of 4, below the API's minimum of 5, and failed; I fixed the test, not the rule, and added exact-boundary cases. I verified correctness three ways: hand-checked expected numbers on a small dataset, a cross-check of payroll against independent SQL on the full seed, and two mutation checks (cache never cleared, > changed to >=) that both made tests fail.
+
 ## Entry template
 
 ```
