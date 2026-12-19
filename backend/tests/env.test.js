@@ -8,6 +8,7 @@ describe('loadConfig', () => {
     expect(config.PORT).toBe(3000);
     expect(config.NODE_ENV).toBe('development');
     expect(config.LOG_LEVEL).toBe('info');
+    expect(config.DATABASE_PATH).toBe('./data/salary.db');
   });
 
   it('converts PORT to a number', () => {

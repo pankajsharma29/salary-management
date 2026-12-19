@@ -5,6 +5,7 @@ const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  DATABASE_PATH: z.string().min(1).default('./data/salary.db'),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
     .default('info'),
@@ -15,7 +16,12 @@ const envSchema = z.object({
  * Fails fast at startup with a readable message instead of failing later.
  *
  * @param {Record<string, string | undefined>} source
- * @returns {{ NODE_ENV: string, PORT: number, LOG_LEVEL: string }}
+ * @returns {{
+ *   NODE_ENV: string,
+ *   PORT: number,
+ *   DATABASE_PATH: string,
+ *   LOG_LEVEL: string,
+ * }}
  */
 export function loadConfig(source = process.env) {
   const result = envSchema.safeParse(source);
