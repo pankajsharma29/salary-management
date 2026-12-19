@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { COUNTRIES } from '../../config/countries.js';
-import { isValidIsoDate } from '../../utils/dates.js';
+import { MAX_SALARY } from '../../config/limits.js';
+import { isoDateField } from '../../utils/zodFields.js';
 import {
   DEFAULT_PAGE_SIZE,
   EMPLOYEE_STATUSES,
   MAX_PAGE_SIZE,
-  MAX_SALARY,
   SORT_FIELDS,
   SORT_ORDERS,
 } from './employees.constants.js';
@@ -20,10 +20,6 @@ const optionalText = z
   .optional();
 
 const requiredText = (max) => z.string().trim().min(2).max(max);
-
-const isoDate = z
-  .string()
-  .refine(isValidIsoDate, 'Must be a real date in YYYY-MM-DD format');
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 
@@ -55,7 +51,7 @@ export const createEmployeeSchema = z
     jobTitle: requiredText(100),
     department: requiredText(100),
     countryCode: z.enum(COUNTRY_CODES),
-    hireDate: isoDate,
+    hireDate: isoDateField,
     salary: z.number().int().positive().max(MAX_SALARY),
   })
   .strict();

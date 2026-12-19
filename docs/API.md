@@ -64,8 +64,49 @@ one country (one currency). Filter by country first.
 
 ### Deliberately not editable through PATCH
 
-- **Salary:** changes go through the salary endpoint so every change is
-  recorded in the history (next commit).
+- **Salary:** changes go through the salary endpoint below so every change
+  is recorded in the history.
 - **Country and currency:** changing country would change the currency.
 - **Hire date:** it is the date of the joining salary in the history.
 - **Status:** use the deactivate and reactivate endpoints.
+
+## Salary changes and history
+
+| Method | Path                                | Purpose                      |
+| ------ | ----------------------------------- | ---------------------------- |
+| POST   | `/api/employees/:id/salary-changes` | Change the salary (recorded) |
+| GET    | `/api/employees/:id/salary-history` | Timeline, newest first       |
+
+### Change body
+
+```json
+{
+  "newSalary": 2640000,
+  "effectiveDate": "2026-12-10",
+  "reason": "appraisal"
+}
+```
+
+`reason` is `appraisal`, `promotion` or `correction`. The currency is not
+sent: it is the employee's own currency. The response is
+`{ "data": { "employee": {...}, "change": {...} } }`, where `change`
+includes `changePercent`.
+
+### Rules
+
+- The employee must be active (409 otherwise).
+- The new salary must differ from the current one.
+- The effective date cannot be in the future. One day of tolerance covers
+  users in time zones ahead of the server.
+- The effective date cannot be before the previous change, so the history
+  stays in order. The same date is allowed, for example a correction.
+- The salary update and the history row are written in one transaction.
+  If either fails, neither is kept.
+
+### History rows
+
+Each row has `oldSalary` (null for the joining salary), `newSalary`,
+`currency`, `effectiveDate`, `reason`, `changedBy` and `changePercent`
+(one decimal place, null for the joining salary). History is append-only:
+there is no endpoint to edit or delete a row. A mistake is fixed with a new
+change whose reason is `correction`.

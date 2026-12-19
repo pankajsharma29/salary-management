@@ -6,10 +6,11 @@ import { seedDatabase } from '../src/db/seeds/seed.js';
 
 /**
  * App with logging silenced, so test output stays readable.
- * Pass a database to test against specific data.
+ * Pass a database to test against specific data, and a clock to fix
+ * "today" so date rules are deterministic.
  */
-export function createTestApp({ db = createTestDatabase() } = {}) {
-  return createApp({ logger: pino({ level: 'silent' }), db });
+export function createTestApp({ db = createTestDatabase(), clock } = {}) {
+  return createApp({ logger: pino({ level: 'silent' }), db, clock });
 }
 
 /**
