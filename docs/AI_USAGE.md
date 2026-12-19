@@ -76,6 +76,100 @@ of 10,000 employees with salary history.
   smallest has 17), so the outlier rule applies everywhere.
 - About 1.4% of employees fall outside the 30% outlier rule.
 
+## 4. Install and packaging problems after commit 3
+
+**Intent:** get commit 3 running on my Windows machine with Node 24.
+
+**What went wrong, and the fix:**
+
+- `npm ci` failed with a node-gyp error asking for Visual Studio. AI had
+  said better-sqlite3 needs no compiler because it ships prebuilt
+  binaries, but had only tested `npm install`. `npm ci` installs from the
+  lockfile, which does not record `gypfile: false`, so npm ran
+  `node-gyp rebuild` anyway. AI reproduced the failure from a clean copy.
+  Fix: a root `.npmrc` with `ignore-scripts=true`, then a clean `npm ci`,
+  lint, tests, build and seed all passed. This also means CI and Docker
+  need no C++ toolchain.
+- Tests then failed with "Cannot find module ./data/countryProfiles.js".
+  The zip AI gave me excluded `*/data/*` to keep a local database folder
+  out, but the pattern also matched `backend/src/db/seeds/data/`. Fix: the
+  three files were sent separately. From then on every package is applied
+  over the previous state in a clean folder and the whole suite is run
+  before I receive it.
+
+**How I verified it:** `npm run seed -w backend` on my machine wrote 10,000
+employees and 39,874 history rows, the same counts as AI's environment, so
+the seed is deterministic across machines.
+
+## 5. Employees API (commit 4)
+
+**Intent:** list with search, filters, sorting and server-side pagination,
+plus create, read, update and deactivate.
+
+**What AI produced:** the layered design (schema, repository, service,
+controller, routes), zod validation, central error handling and the tests.
+
+**Decisions I reviewed:**
+
+- Salary, country, hire date and status are not editable through PATCH.
+  Salary needs history, country would change the currency, hire date is
+  the date of the joining salary, and status has its own endpoints. This
+  keeps the audit trail from being bypassed.
+- Job title and department are free text, because a fixed list would block
+  new titles. Trade-off: typos can split a title into two groups. The UI
+  will suggest existing values.
+- Sorting accepts only a fixed list of fields, and a search for `%` is
+  treated as plain text.
+
+**What went wrong / what was fixed:**
+
+- Malformed JSON would have produced a 500 error. It now returns a clear
+  400, with a test.
+- While smoke-testing, the error for a rejected field had an empty field
+  name. Fixed so the response names the field.
+
+**How I verified it:**
+
+- 97 backend tests: schema tests, service tests with a fake repository,
+  and API tests against an in-memory database.
+- On the real 10,000-row database every endpoint answered in under 10 ms
+  (list, last page, search, filter and sort).
+- Checked the query plans for the main queries.
+
+## 6. Salary changes (commit 5)
+
+**Intent:** change a salary and keep a complete, ordered history.
+
+**What AI produced:** the endpoints, the rules, the transactional
+repository method and the tests.
+
+**Decisions I reviewed:**
+
+- The salary update and the history row are written in one transaction,
+  guarded so a stale read cannot overwrite a newer salary.
+- A change cannot be dated before the previous one or in the future, so
+  history stays ordered. One day of tolerance covers my time zone being
+  ahead of the UTC server.
+- History has no edit or delete endpoint. A mistake is fixed with a new
+  change whose reason is `correction`.
+- Inactive employees cannot receive salary changes.
+
+**What went wrong / what was fixed:**
+
+- Nine of the AI's API tests failed with a 409. They assumed employee 1
+  was active, but the seed makes about 5% of employees inactive on
+  purpose. I confirmed the service was right and the tests were wrong, and
+  made the tests choose an active employee from the data.
+
+**How I verified it:**
+
+- 133 backend tests pass.
+- Mutation check: I temporarily removed the transaction and the rollback
+  test failed (salary left at 42,900 instead of 39,000), then restored it.
+  This proves the test guards the behaviour.
+- On the real 10,000-row database a history request took about 7 ms and a
+  salary change about 11 ms, and repeating the same change was refused.
+
 ## Entry template
 
 ```

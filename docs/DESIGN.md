@@ -166,6 +166,45 @@ frontend. The database is seeded on first boot.
 Seeding on boot makes the demo self-healing. A persistent volume (for
 example on Fly.io) is the upgrade path.
 
+### ADR-11: Seed data
+
+**Decision:** A pure, seeded generator (mulberry32) produces employees and
+salary history in memory, and a separate function inserts them in one
+transaction with prepared statements. Salary history is built backwards from
+the current salary, so the last history row always equals the current salary.
+About 1.5% of employees are placed far outside their pay band on purpose.
+**Why:** The same seed gives identical data on every machine, so tests and
+demos are reproducible. The seed also runs in production on first boot, so a
+small custom generator is used instead of faker, which would ship a large
+dependency to production. Keeping generation pure (options in, rows out)
+makes it unit-testable without a database. The planted outliers give the
+outlier detection real cases to find.
+**Trade-off:** The data is plausible, not real. History is generated
+backwards, so rounding can make a small salary's "appraisal" look larger than
+its nominal range. Names come from small pools, so many people share a name,
+and emails include the id to stay unique. A fixed reference date keeps output
+stable, but the generated tenures do not move forward with the calendar.
+
+### ADR-12: Salary change rules
+
+**Decision:** The current salary and the history row are written in one
+transaction. The update is guarded by the old salary, so a stale read cannot
+overwrite a newer one. A change must be dated on or after the previous change
+and not more than one day in the future. History has no edit or delete
+endpoint; a mistake is fixed with a new change whose reason is `correction`.
+Inactive employees cannot receive salary changes.
+**Why:** Salary data needs a trustworthy audit trail. One transaction means
+the salary and its history can never disagree, even if a write fails halfway
+(proved by a test that forces the failure). Ordered dates keep the timeline
+readable and the "current salary equals newest history row" rule true.
+Append-only history means nobody can quietly rewrite the past. The one-day
+tolerance covers users in time zones ahead of the UTC server.
+**Trade-off:** A wrong entry stays visible in the history next to its
+correction. Scheduled future raises are not supported. A stale change is
+refused and the user must reload and retry, which is acceptable for a single
+HR user. An inactive employee must be reactivated before a salary change, one
+extra step for a rare case.
+
 ## 5. Code standards
 
 - ESLint and Prettier enforced in CI; 80-character lines, one statement
